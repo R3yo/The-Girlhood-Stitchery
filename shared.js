@@ -93,13 +93,13 @@
     </g></svg>`;
   }
 
-  // 角色头像：有 assets/pink.png（blue.png / yellow.png）就用图，没有就用 emoji
+  // 角色头像：有 pink.png（blue.png / yellow.png）就用图，没有就用 emoji
   function avatar(key, emoji) {
     const wrap = el("span", { class: "avatar-wrap" }, emoji || "");
     const img = new Image();
     img.className = "avatar"; img.alt = "";
     img.onload = () => { wrap.textContent = ""; wrap.appendChild(img); wrap.classList.add("has-img"); };
-    img.src = "assets/" + key + ".png";
+    img.src = "" + key + ".png";
     return wrap;
   }
 

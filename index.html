@@ -24,8 +24,8 @@
 
   <main class="wrap">
     <header class="masthead">
-      <!-- 如果作者同意，可把她的图放在 assets/header.png，会自动显示在这里 -->
-      <img class="header-art" src="assets/header.png" alt="" onerror="this.remove()" />
+      <!-- 如果作者同意，可把她的图放在 header.png，会自动显示在这里 -->
+      <img class="header-art" src="header.png" alt="" onerror="this.remove()" />
       <span class="qmark" style="left:12%;top:8px">?</span>
       <span class="qmark" style="right:14%;top:40px;font-size:20px;animation-delay:-1.4s">?</span>
       <div class="club">少女织物社</div>
@@ -40,7 +40,7 @@
 
     <!-- 便签 -->
     <form id="noteForm" class="note tilt-l" autocomplete="off">
-      <!-- 如果作者同意，可把她的图放在 assets/note-top.png，会替换掉三个毛线球 -->
+      <!-- 如果作者同意，可把她的图放在 note-top.png，会替换掉三个毛线球 -->
       <div class="peekers" id="peekers"></div>
 
       <div class="note-head">
@@ -55,14 +55,14 @@
 
       <div class="wish" id="wish" style="margin-top:10px"><span>想让谁回信：</span></div>
       <div class="note-foot">
-        <!-- 图片位：assets/note-bottom-left.png / note-bottom-right.png（透明 PNG，没有就自动收起） -->
-        <div class="note-art left"><img src="assets/note-bottom-left.png" alt="" onerror="this.parentNode.remove()" /></div>
+        <!-- 图片位：note-bottom-left.png / note-bottom-right.png（透明 PNG，没有就自动收起） -->
+        <div class="note-art left"><img src="note-bottom-left.png" alt="" onerror="this.parentNode.remove()" /></div>
         <span class="count" id="count">0 / 1000</span>
-        <div class="note-art right"><img src="assets/note-bottom-right.png" alt="" onerror="this.parentNode.remove()" /></div>
+        <div class="note-art right"><img src="note-bottom-right.png" alt="" onerror="this.parentNode.remove()" /></div>
         <button class="stamp" id="sendBtn" type="submit" title="放进罐子">放进<br />罐子</button>
       </div>
-      <!-- 图片位：assets/note-corner.png，贴在便签左上角外面，像贴纸一样 -->
-      <img class="note-corner" src="assets/note-corner.png" alt="" onerror="this.remove()" />
+      <!-- 图片位：note-corner.png，贴在便签左上角外面，像贴纸一样 -->
+      <img class="note-corner" src="note-corner.png" alt="" onerror="this.remove()" />
     </form>
 
     <!-- 投递成功 -->
@@ -104,7 +104,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="vendor/supabase.js"></script>
+  <script src="supabase.js"></script>
   <script src="config.js"></script>
   <script src="api.js"></script>
   <script src="shared.js"></script>
@@ -115,13 +115,13 @@
     if (API.DEMO) $("demoBar").hidden = false;
 
     // 便签上方：没有图片时画三个毛线球
-    // 三个探头的小家伙：优先用 assets/peek-pink.png，其次 assets/pink.png，都没有就画毛线球
+    // 三个探头的小家伙：优先用 peek-pink.png，其次 pink.png，都没有就画毛线球
     ["pink", "blue", "yellow"].forEach((k, i) => {
       const d = document.createElement("div");
       d.className = "peek";
       d.innerHTML = U.peekerSVG(CFG.CHARACTERS[k].color, i);
       $("peekers").appendChild(d);
-      const tries = ["assets/peek-" + k + ".png", "assets/" + k + ".png"];
+      const tries = ["peek-" + k + ".png", "" + k + ".png"];
       (function next() {
         const src = tries.shift(); if (!src) return;
         const img = new Image(); img.alt = "";
@@ -133,7 +133,7 @@
     const art = new Image();
     art.alt = "";
     art.onload = () => { $("peekers").textContent = ""; $("peekers").appendChild(art); };
-    art.src = "assets/note-top.png";
+    art.src = "note-top.png";
 
     // 情绪小方格
     CFG.MOODS.forEach((m) => {

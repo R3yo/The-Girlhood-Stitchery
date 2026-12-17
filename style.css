@@ -99,7 +99,7 @@ button, input, textarea { font-family: inherit; color: inherit; }
 .note.tilt-l { transform: rotate(-.8deg); }
 .note.tilt-r { transform: rotate(.7deg); }
 
-/* 便签顶上探出来的三个小毛线球（可换成 assets/note-top.png） */
+/* 便签顶上探出来的三个小毛线球（可换成 note-top.png） */
 .peekers {
   position: absolute; left: 0; right: 0; bottom: calc(100% - 14px);
   display: flex; justify-content: center; align-items: flex-end; gap: 4px;
@@ -165,7 +165,7 @@ button, input, textarea { font-family: inherit; color: inherit; }
   .note-corner { width: 64px; left: -14px; top: -26px; }
 }
 
-/* 角色小头像（assets/pink.png 等） */
+/* 角色小头像（pink.png 等） */
 .letter .a .who .dot:has(.has-img) { width: auto; height: auto; }
 .avatar { height: 52px; width: auto; display: block; }
 .who .avatar { height: 46px; margin: -12px 0 -12px -6px; }
