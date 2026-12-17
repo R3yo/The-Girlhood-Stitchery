@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>社长办公室 · 情绪收集罐</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- 手写字体：加载不了也没关系，会自动用系统楷体 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css" media="print" onload="this.media='all'" />
+  <style>
+    .wrap { max-width: 820px; }
+    .bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tabs .chip { font-size: 15px; padding: 3px 14px; }
+    .login { max-width: 360px; margin: 60px auto; }
+    .login input { width: 100%; border: 2.5px solid var(--ink); border-radius: 10px; padding: 8px 12px; font-size: 16px; margin: 6px 0 12px; background: var(--white); }
+    .card { margin-bottom: 22px; }
+    .card .q .wish-pill { font-size: 12px; border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 8px; margin-left: 6px; background: var(--c, var(--lilac)); }
+    .reply-box { padding: 14px 16px; display: grid; gap: 10px; }
+    .who-pick { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; }
+    .reply-box textarea {
+      width: 100%; min-height: 130px; border: 2px solid var(--ink); border-radius: 10px; padding: 8px 10px;
+      font-size: 16px; line-height: 1.7; background: var(--paper-2); resize: vertical;
+    }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .care-flag {
+      background: #fde2e8; border-bottom: 2px dashed #b8577f; padding: 8px 16px; font-size: 14px;
+    }
+    .care-flag b { color: #b8577f; }
+    .hint { font-size: 13px; color: var(--ink-soft); }
+    .persona { font-size: 13px; color: var(--ink-soft); }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="wobble"><feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="3" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="5" /></filter>
+  </svg>
+  <div id="demoBar" class="demo-bar" hidden>演示模式：随便点「进入」就行，内容只存在这台设备上。</div>
+
+  <main class="wrap">
+    <header class="masthead" style="padding-top:8px">
+      <div class="club">少女织物社</div>
+      <h1 style="font-size:32px">社长办公室</h1>
+      <p>打开毛线团，选一位成员，替 TA 回信。</p>
+    </header>
+
+    <!-- 登录 -->
+    <form id="loginForm" class="dots login" hidden>
+      <label>邮箱<input id="email" type="email" autocomplete="username" /></label>
+      <label>密码<input id="pw" type="password" autocomplete="current-password" /></label>
+      <button class="btn primary" type="submit" style="width:100%">进入</button>
+      <p class="hint" id="loginMsg"></p>
+    </form>
+
+    <!-- 后台 -->
+    <section id="desk" hidden style="margin-top:28px">
+      <div class="bar">
+        <div class="tabs" id="tabs"></div>
+        <div>
+          <button class="btn small" id="refreshBtn" type="button">刷新</button>
+          <button class="btn small" id="logoutBtn" type="button">退出</button>
+        </div>
+      </div>
+      <div id="list"></div>
+    </section>
+  </main>
+  <div class="toast" id="toast"></div>
+
+  <script src="vendor/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="api.js"></script>
+  <script src="shared.js"></script>
+  <script>
+  (function () {
+    const CFG = window.JAR_CONFIG, API = window.JarAPI, U = window.JarUI, el = U.el;
+    const $ = (id) => document.getElementById(id);
+    if (API.DEMO) $("demoBar").hidden = false;
+
+    // 需要认真对待的字眼：出现时提醒社长先跳出角色
+    const CARE_WORDS = ["自杀", "不想活", "想死", "去死", "轻生", "结束生命", "伤害自己", "自残", "割腕",
+      "活不下去", "活着没意思", "跳楼", "消失就好", "不想醒来", "安眠药"];
+
+    let notes = [], tab = "todo";
+
+    async function boot() {
+      const s = await API.session().catch(() => null);
+      if (API.DEMO || s) showDesk(); else $("loginForm").hidden = false;
+    }
+
+    $("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("loginMsg").textContent = "登录中……";
+      try {
+        await API.signIn($("email").value.trim(), $("pw").value);
+        $("pw").value = "";
+        $("loginForm").hidden = true; showDesk();
+      } catch (err) {
+        $("loginMsg").textContent = "登录失败：邮箱或密码不对。";
+      }
+    });
+    $("logoutBtn").onclick = async () => { await API.signOut(); location.reload(); };
+    $("refreshBtn").onclick = () => load();
+
+    async function showDesk() { $("desk").hidden = false; await load(); }
+
+    async function load() {
+      $("list").textContent = "翻罐子中……";
+      try {
+        notes = await API.listNotes();
+        render();
+      } catch (err) {
+        console.error(err);
+        $("list").textContent = "读不到便签。是不是还没在 setup.sql 里填你的邮箱？";
+      }
+    }
+
+    function renderTabs() {
+      const todo = notes.filter((n) => !n.reply).length;
+      const done = notes.length - todo;
+      const t = $("tabs"); t.textContent = "";
+      [["todo", "待回信 " + todo], ["done", "已回信 " + done], ["all", "全部 " + notes.length]].forEach(([k, label]) => {
+        const b = el("button", { class: "chip", type: "button", "aria-pressed": String(tab === k) }, label);
+        b.onclick = () => { tab = k; render(); };
+        t.appendChild(b);
+      });
+    }
+
+    function render() {
+      renderTabs();
+      const list = $("list"); list.textContent = "";
+      const rows = notes.filter((n) => tab === "all" || (tab === "todo" ? !n.reply : !!n.reply));
+      if (!rows.length) {
+        list.appendChild(el("div", { class: "empty dots" }, tab === "todo" ? "全部回完啦，辛苦了 🧶" : "这里空空的。"));
+        return;
+      }
+      rows.forEach((n) => list.appendChild(card(n)));
+    }
+
+    function card(n) {
+      const wrap = el("article", { class: "letter card" });
+
+      if (CARE_WORDS.some((w) => (n.content || "").includes(w))) {
+        wrap.appendChild(el("div", { class: "care-flag" },
+          el("b", null, "⚠ 这张可能需要认真对待。"),
+          " 建议先跳出角色，用真诚、平实的语气回，并附上 12356 心理援助热线（紧急情况 120 / 110）。你不需要一个人扛，也可以找信任的老师或朋友商量。"));
+      }
+
+      const wc = n.wish && CFG.CHARACTERS[n.wish];
+      const meta = el("div", { class: "meta" },
+        (n.nickname || "匿名委托人") + " · " + new Date(n.created_at).toLocaleString("zh-CN") + " · 取件码 " + n.code);
+      if (n.moods && n.moods.length) {
+        const tags = el("span", { class: "tags", style: "margin-left:6px" });
+        n.moods.forEach((m) => tags.appendChild(el("span", { class: "tag" }, m)));
+        meta.appendChild(tags);
+      }
+      meta.appendChild(el("span", { class: "wish-pill", style: "--c:" + (wc ? wc.color : "var(--lilac)") },
+        "想要：" + (wc ? wc.emoji + wc.name : "随缘")));
+      wrap.appendChild(el("div", { class: "q" }, meta, n.content));
+
+      // 回信区
+      let who = n.replier || (wc ? n.wish : "pink");
+      const box = el("div", { class: "reply-box" });
+      const pick = el("div", { class: "who-pick" }, "以谁的身份回：");
+      const persona = el("div", { class: "persona" });
+      const chips = {};
+      Object.entries(CFG.CHARACTERS).forEach(([k, c]) => {
+        const b = el("button", { class: "chip", type: "button", style: "--c:" + c.color, "aria-pressed": String(k === who) },
+          U.avatar(k, c.emoji), " " + c.name);
+        b.onclick = () => {
+          who = k;
+          Object.values(chips).forEach((x) => x.setAttribute("aria-pressed", "false"));
+          b.setAttribute("aria-pressed", "true");
+          persona.textContent = c.role + " · 落款：「" + c.sign + "」";
+          ta.style.background = c.color + "33";
+        };
+        chips[k] = b; pick.appendChild(b);
+      });
+      const ta = el("textarea", { placeholder: "写回信……（换行会保留）", maxlength: "2000" });
+      ta.value = n.reply || "";
+      const c0 = CFG.CHARACTERS[who];
+      persona.textContent = c0.role + " · 落款：「" + c0.sign + "」";
+      ta.style.background = c0.color + "33";
+
+      const pubId = "pub-" + n.id;
+      const pub = el("input", { type: "checkbox", id: pubId });
+      pub.checked = !!n.is_public;
+      const pubLabel = el("label", { for: pubId, class: "hint", style: "display:inline-flex;gap:6px;align-items:center" },
+        pub, "公开到「织好的回信」墙（会显示原文，昵称照旧）");
+
+      const save = el("button", { class: "btn primary", type: "button" }, n.reply ? "更新回信" : "织好了，寄出");
+      save.onclick = async () => {
+        save.disabled = true;
+        try {
+          await API.saveReply(n.id, { reply: ta.value.trim(), replier: who, is_public: pub.checked });
+          U.toast(ta.value.trim() ? "寄出啦 📮" : "已清空回信");
+          await load();
+        } catch (err) { console.error(err); U.toast("保存失败了"); }
+        save.disabled = false;
+      };
+      const del = el("button", { class: "btn small", type: "button" }, "删除");
+      del.onclick = async () => {
+        if (!confirm("确定删掉这张便签吗？删了就找不回来了。")) return;
+        try { await API.deleteNote(n.id); U.toast("删掉了"); await load(); }
+        catch (err) { console.error(err); U.toast("删除失败"); }
+      };
+
+      box.append(pick, persona, ta, el("div", { class: "row" }, pubLabel, el("div", null, del, " ", save)));
+      wrap.appendChild(box);
+      return wrap;
+    }
+
+    boot();
+  })();
+  </script>
+</body>
+</html>

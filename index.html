@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>少女织物社 · 情绪收集罐</title>
+  <meta name="description" content="把看不见的情绪写下来，交给织物社。" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧶</text></svg>" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- 手写字体：加载不了也没关系，会自动用系统楷体 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css" media="print" onload="this.media='all'" />
+</head>
+<body>
+  <!-- 手绘抖动滤镜 -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="wobble">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="3" result="n" />
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="5" />
+    </filter>
+  </svg>
+
+  <div id="demoBar" class="demo-bar" hidden>演示模式：内容只存在这台设备上。填好 config.js 之后就会变成真的罐子～</div>
+
+  <main class="wrap">
+    <header class="masthead">
+      <!-- 如果作者同意，可把她的图放在 assets/header.png，会自动显示在这里 -->
+      <img class="header-art" src="assets/header.png" alt="" onerror="this.remove()" />
+      <span class="qmark" style="left:12%;top:8px">?</span>
+      <span class="qmark" style="right:14%;top:40px;font-size:20px;animation-delay:-1.4s">?</span>
+      <div class="club">少女织物社</div>
+      <h1>情绪收集罐</h1>
+      <p>把看不见的情绪抽丝剥茧，织成看得见、摸得着的东西。<br />今天的心事，就交给我们吧。</p>
+    </header>
+
+    <div class="jar-zone">
+      <svg id="jar" viewBox="0 0 200 250" role="img" aria-label="装着毛线球的罐子"></svg>
+      <div class="jar-count">罐子里已经有 <b id="jarCount">…</b> 团情绪毛线</div>
+    </div>
+
+    <!-- 便签 -->
+    <form id="noteForm" class="note tilt-l" autocomplete="off">
+      <!-- 如果作者同意，可把她的图放在 assets/note-top.png，会替换掉三个毛线球 -->
+      <div class="peekers" id="peekers"></div>
+
+      <div class="note-head">
+        <label class="field-line">委托人：<input id="nick" maxlength="20" placeholder="匿名也可以" /></label>
+        <div class="moods" id="moods" aria-label="现在的情绪"></div>
+      </div>
+
+      <label for="content" class="hp">内容</label>
+      <textarea id="content" maxlength="1000" required
+        placeholder="那最近肯定有什么心事吧……ㅎㅅㅎ&#10;写下来告诉我叭！"></textarea>
+      <input class="hp" id="website" tabindex="-1" aria-hidden="true" />
+
+      <div class="wish" id="wish" style="margin-top:10px"><span>想让谁回信：</span></div>
+      <div class="note-foot">
+        <!-- 图片位：assets/note-bottom-left.png / note-bottom-right.png（透明 PNG，没有就自动收起） -->
+        <div class="note-art left"><img src="assets/note-bottom-left.png" alt="" onerror="this.parentNode.remove()" /></div>
+        <span class="count" id="count">0 / 1000</span>
+        <div class="note-art right"><img src="assets/note-bottom-right.png" alt="" onerror="this.parentNode.remove()" /></div>
+        <button class="stamp" id="sendBtn" type="submit" title="放进罐子">放进<br />罐子</button>
+      </div>
+      <!-- 图片位：assets/note-corner.png，贴在便签左上角外面，像贴纸一样 -->
+      <img class="note-corner" src="assets/note-corner.png" alt="" onerror="this.remove()" />
+    </form>
+
+    <!-- 投递成功 -->
+    <section id="done" class="section" hidden>
+      <div class="dots result">
+        <div style="font-size:20px;font-weight:700">已经织进罐子里啦 🧶</div>
+        <div>这是你的<b>取件码</b>，回来用它查看回信：</div>
+        <div class="code-box"><span id="myCode"></span><button type="button" class="btn small" id="copyBtn">复制</button></div>
+        <div style="font-size:14px;color:var(--ink-soft)">截图或者记下来哦～丢了就找不回来了。<br />回信可能要等几天，织东西需要时间嘛。</div>
+        <div style="margin-top:12px"><button type="button" class="btn" id="againBtn">再写一张</button></div>
+      </div>
+    </section>
+
+    <!-- 查回信 -->
+    <section class="section">
+      <h2><span>📮 查看我的回信</span></h2>
+      <div class="dots">
+        <form class="lookup" id="lookupForm">
+          <input id="codeInput" placeholder="输入取件码" maxlength="14" aria-label="取件码" />
+          <button class="btn primary" type="submit">打开信箱</button>
+        </form>
+        <div id="lookupOut"></div>
+      </div>
+    </section>
+
+    <!-- 回信墙 -->
+    <section class="section">
+      <h2><span>🧵 织好的回信</span></h2>
+      <div class="wall" id="wall"><div class="empty">加载中……</div></div>
+    </section>
+
+    <aside class="care">
+      这里是大家互相接住情绪的小角落，回信的是社团成员，不是专业咨询师。<br />
+      如果你现在非常难受，或者有伤害自己的念头，请<b>马上告诉身边信任的人</b>，或拨打
+      <b>12356</b>（全国心理援助热线）。遇到紧急危险请拨 <b>120 / 110</b>。<br />
+      不在中国大陆的话，可以联系当地的心理援助热线或急救电话。
+    </aside>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="vendor/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="api.js"></script>
+  <script src="shared.js"></script>
+  <script>
+  (function () {
+    const CFG = window.JAR_CONFIG, API = window.JarAPI, U = window.JarUI;
+    const $ = (id) => document.getElementById(id);
+    if (API.DEMO) $("demoBar").hidden = false;
+
+    // 便签上方：没有图片时画三个毛线球
+    // 三个探头的小家伙：优先用 assets/peek-pink.png，其次 assets/pink.png，都没有就画毛线球
+    ["pink", "blue", "yellow"].forEach((k, i) => {
+      const d = document.createElement("div");
+      d.className = "peek";
+      d.innerHTML = U.peekerSVG(CFG.CHARACTERS[k].color, i);
+      $("peekers").appendChild(d);
+      const tries = ["assets/peek-" + k + ".png", "assets/" + k + ".png"];
+      (function next() {
+        const src = tries.shift(); if (!src) return;
+        const img = new Image(); img.alt = "";
+        img.onload = () => { d.textContent = ""; d.appendChild(img); d.classList.add("has-img"); };
+        img.onerror = next;
+        img.src = src;
+      })();
+    });
+    const art = new Image();
+    art.alt = "";
+    art.onload = () => { $("peekers").textContent = ""; $("peekers").appendChild(art); };
+    art.src = "assets/note-top.png";
+
+    // 情绪小方格
+    CFG.MOODS.forEach((m) => {
+      const l = document.createElement("label");
+      l.className = "mood";
+      const inp = document.createElement("input");
+      inp.type = "checkbox"; inp.value = m;
+      const box = document.createElement("span"); box.className = "box";
+      const t = document.createElement("span"); t.textContent = m;
+      l.append(inp, box, t);
+      $("moods").appendChild(l);
+    });
+
+    // 想让谁回信
+    let wish = "any";
+    const wishOpts = [["any", "随缘", "var(--lilac)"]].concat(
+      Object.entries(CFG.CHARACTERS).map(([k, c]) => [k, c.name, c.color, c.emoji])
+    );
+    wishOpts.forEach(([k, label, color, emoji]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "chip";
+      if (emoji) b.append(U.avatar(k, emoji), " " + label); else b.textContent = label;
+      b.style.setProperty("--c", color);
+      b.setAttribute("aria-pressed", k === wish ? "true" : "false");
+      b.onclick = () => {
+        wish = k;
+        $("wish").querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", "false"));
+        b.setAttribute("aria-pressed", "true");
+      };
+      $("wish").appendChild(b);
+    });
+
+    $("content").addEventListener("input", () => {
+      $("count").textContent = $("content").value.length + " / 1000";
+    });
+
+    // 罐子
+    let count = 0;
+    function renderJar(dropLast) { $("jar").innerHTML = U.jarSVG(count, dropLast); }
+    renderJar(false);
+    API.jarCount().then((n) => { count = n || 0; $("jarCount").textContent = count; renderJar(false); })
+      .catch(() => { $("jarCount").textContent = "好多"; });
+
+    // 投递
+    $("noteForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if ($("website").value) return; // 机器人
+      const content = $("content").value.trim();
+      if (!content) { U.toast("先写点什么吧～"); $("content").focus(); return; }
+      const moods = [...$("moods").querySelectorAll("input:checked")].map((x) => x.value);
+      $("sendBtn").disabled = true;
+      try {
+        const code = await API.submitNote({ nickname: $("nick").value.trim(), content, moods, wish });
+        $("noteForm").classList.add("fold-away");
+        setTimeout(() => {
+          $("noteForm").hidden = true;
+          $("noteForm").classList.remove("fold-away");
+          count += 1; $("jarCount").textContent = count; renderJar(true);
+          $("myCode").textContent = code;
+          $("done").hidden = false;
+          $("done").scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 720);
+      } catch (err) {
+        console.error(err);
+        U.toast("罐子好像卡住了，稍后再试试？");
+      } finally {
+        $("sendBtn").disabled = false;
+      }
+    });
+
+    $("copyBtn").onclick = async () => {
+      try { await navigator.clipboard.writeText($("myCode").textContent); U.toast("复制好啦"); }
+      catch (e) { U.toast("复制失败，手动记一下吧"); }
+    };
+    $("againBtn").onclick = () => {
+      $("noteForm").reset(); $("count").textContent = "0 / 1000";
+      $("done").hidden = true; $("noteForm").hidden = false;
+      $("noteForm").scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+
+    // 查回信
+    $("lookupForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const out = $("lookupOut");
+      out.textContent = "翻找中……";
+      try {
+        const r = await API.getReply($("codeInput").value);
+        out.textContent = "";
+        if (!r) { out.appendChild(U.el("div", { class: "empty" }, "没有找到这个取件码，检查一下有没有打错？")); return; }
+        out.appendChild(U.letterCard(r, { showWaiting: true }));
+      } catch (err) {
+        console.error(err); out.textContent = "信箱暂时打不开，稍后再试试。";
+      }
+    });
+
+    // 回信墙
+    API.getWall().then((rows) => {
+      const w = $("wall"); w.textContent = "";
+      if (!rows.length) { w.appendChild(U.el("div", { class: "empty dots" }, "还没有公开的回信，第一张会是你的吗？")); return; }
+      rows.forEach((r, i) => {
+        const c = U.letterCard(r, {});
+        c.style.transform = "rotate(" + (i % 2 ? 0.6 : -0.6) + "deg)";
+        w.appendChild(c);
+      });
+    }).catch(() => { $("wall").textContent = ""; $("wall").appendChild(U.el("div", { class: "empty" }, "回信墙暂时打不开。")); });
+  })();
+  </script>
+</body>
+</html>
